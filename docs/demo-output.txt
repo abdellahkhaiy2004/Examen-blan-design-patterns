@@ -1,0 +1,66 @@
+
+=== 1. Sécurité : construction sans être authentifié ===
+[04:41:25.003] WARNING     <!> NeuralNetwork.addLayer a levé AccessDeniedException : Accès refusé à NeuralNetwork.addLayer(..) : utilisateur non authentifié
+Refusé : Accès refusé à NeuralNetwork.addLayer(..) : utilisateur non authentifié
+
+=== 2. Builder + Factory : réseau 3-5-2 de la figure 11.1 ===
+Réseau 'figure-11.1' [CONSTRUCTION]
+  - INPUT 'input' (3 neurones, Identity)
+  - HIDDEN 'hidden-1' (5 neurones, Sigmoid)
+  - OUTPUT 'output' (2 neurones, SoftMax)
+  Total : 3 couches, 10 neurones, 25 connexions, poids moyen 0,511
+
+=== 3. Decorator : Statistics et Timing rattachés dynamiquement à la couche cachée ===
+HIDDEN 'hidden-1' (5 neurones, Sigmoid) + Statistics + Timing
+
+=== 4. State : predict() en état CONSTRUCTION ===
+[04:41:25.253] WARNING   <!> NeuralNetwork.predict a levé IllegalStateException : predict() impossible : le réseau n'est pas entraîné (état CONSTRUCTION)
+Refusé : predict() impossible : le réseau n'est pas entraîné (état CONSTRUCTION)
+
+=== 5. State + Observer : fit() fait passer CONSTRUCTION -> TRAINING -> TRAINED ===
+[Dashboard] 04:41:25 | état : CONSTRUCTION -> TRAINING | 3 couches, 10 neurones, 25 connexions
+[Dashboard] époque   250 | erreur MSE 0,16879
+[Dashboard] époque   500 | erreur MSE 0,16778
+[Dashboard] époque   750 | erreur MSE 0,16985
+[Dashboard] époque  1000 | erreur MSE 0,17023
+[Dashboard] 04:41:26 | état : TRAINING -> TRAINED | 3 couches, 10 neurones, 25 connexions | dernière erreur 0,17023
+Entraînement : 1000 époques, erreur finale 0,17023, 746 ms
+Précision sur les données d'entraînement : 90,0 %
+
+=== 6. Prédictions (probabilités HIGH, LOW) ===
+[0.9, 0.8, 0.95] -> [0,819, 0,181] => HIGH
+[0.1, 0.05, 0.2] -> [0,259, 0,741] => LOW
+[0.7, 0.6, 0.9] -> [0,746, 0,254] => HIGH
+[0.2, 0.3, 0.1] -> [0,309, 0,691] => LOW
+Couche cachée : 40044 propagations, 7,2 µs en moyenne, sorties min 0,233 / moy 0,492 / max 0,842
+
+=== 7. Strategy + Adapter : couche cachée avec l'ancienne fonction tanh adaptée ===
+HIDDEN 'hidden-1' (5 neurones, Legacy[OLD_TANH]) + Statistics + Timing
+[Dashboard] 04:41:26 | état : TRAINED -> TRAINING | 3 couches, 10 neurones, 25 connexions | dernière erreur 0,17023
+[Dashboard] époque   250 | erreur MSE 0,07283
+[Dashboard] époque   500 | erreur MSE 0,07053
+[Dashboard] époque   750 | erreur MSE 0,07044
+[Dashboard] époque  1000 | erreur MSE 0,07039
+[Dashboard] 04:41:27 | état : TRAINING -> TRAINED | 3 couches, 10 neurones, 25 connexions | dernière erreur 0,07039
+Nouvel entraînement : 1000 époques, erreur finale 0,07039, 797 ms
+Précision sur les données d'entraînement : 92,5 %
+Factory : Legacy[OLD_TANH]
+
+=== 8. Sécurité : un USER peut prédire mais pas entraîner ===
+predict autorisé : [0.1, 0.05, 0.2] -> [0,016, 0,984]
+[04:41:27.355] WARNING   <!> NeuralNetwork.train a levé AccessDeniedException : Accès refusé à NeuralNetwork.train(..) pour 'user' : rôle requis [DATA_SCIENTIST]
+Refusé : Accès refusé à NeuralNetwork.train(..) pour 'user' : rôle requis [DATA_SCIENTIST]
+
+=== 9. Bilan du tableau de bord ===
+Transitions [CONSTRUCTION -> TRAINING, TRAINING -> TRAINED, TRAINED -> TRAINING, TRAINING -> TRAINED], 2000 époques observées, meilleure erreur 0,04909
+Journal de toutes les méthodes : logs/neural-network.log. Extrait (entraînement) :
+[04:41:24.989] FINE         --> SecurityContext.checkAccess([DATA_SCIENTIST], NeuralNetwork.addLayer(..))
+[04:41:25.002] FINE         <!> SecurityContext.checkAccess a levé AccessDeniedException : Accès refusé à NeuralNetwork.addLayer(..) : utilisateur non authentifié
+[04:41:25.003] FINE     --> SecurityContext.authenticate(***)
+[04:41:25.003] FINE     <-- SecurityContext.authenticate = *** [1471 µs]
+[04:41:25.036] FINE         --> SecurityContext.checkAccess([DATA_SCIENTIST], NeuralNetwork.addLayer(..))
+[04:41:25.037] FINE         <-- SecurityContext.checkAccess [586 µs]
+[04:41:25.072] FINE         --> SecurityContext.checkAccess([DATA_SCIENTIST], NeuralNetwork.addLayer(..))
+[04:41:25.073] FINE         <-- SecurityContext.checkAccess [339 µs]
+[04:41:25.150] FINE         --> SecurityContext.checkAccess([DATA_SCIENTIST], NeuralNetwork.addLayer(..))
+[04:41:25.150] FINE         <-- SecurityContext.checkAccess [192 µs]

@@ -1,0 +1,15 @@
+@startuml state-diagram
+title Cycle de vie du réseau (pattern State)
+skinparam shadowing false
+[*] --> CONSTRUCTION
+CONSTRUCTION : addLayer() autorisé
+CONSTRUCTION : predict() refusé
+CONSTRUCTION --> TRAINING : fit() / train()
+TRAINING : toute opération refusée
+TRAINING --> TRAINED : fin de l'entraînement
+TRAINING --> CONSTRUCTION : erreur pendant l'entraînement
+TRAINED : predict() autorisé
+TRAINED : addLayer() refusé
+TRAINED --> TRAINING : train() / fit()
+TRAINED --> CONSTRUCTION : reset()
+@enduml

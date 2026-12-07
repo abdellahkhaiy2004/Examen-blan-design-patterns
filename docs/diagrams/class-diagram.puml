@@ -1,0 +1,230 @@
+@startuml class-diagram
+title Réseau de neurones - diagramme de classes et design patterns
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FDFDFD
+  BorderColor #444444
+}
+hide empty members
+left to right direction
+
+package "network  <<State, Observer (sujet)>>" #EEF5FF {
+  class NeuralNetwork {
+    - name : String
+    - layers : List<Layer>
+    - state : NetworkState
+    - observers : List<NetworkObserver>
+    + addLayer(l : Layer)
+    + fit(X : double[][], Y : double[][], epochs : int) : TrainingReport
+    + train(X : double[][], Y : double[][], epochs : int) : TrainingReport
+    + predict(input : double[]) : double[]
+    + reset()
+    + decorateLayer(i : int, d : UnaryOperator<Layer>) : Layer
+    + setActivationFunction(i : int, f : ActivationFunction)
+    + subscribe(o : NetworkObserver)
+    + accept(v : NetworkVisitor)
+    ~ changeState(s : NetworkState)
+    ~ forward(input : double[]) : double[]
+  }
+  interface NetworkState <<State>> {
+    + name() : String
+    + addLayer(nn, l)
+    + train(nn, X, Y, epochs) : TrainingReport
+    + predict(nn, input) : double[]
+    + reset(nn)
+  }
+  class ConstructionState
+  class TrainingState
+  class TrainedState
+}
+
+package "observer  <<Observer>>" #FFF6E8 {
+  interface NetworkObserver {
+    + update(e : NetworkEvent)
+  }
+  class Dashboard {
+    - transitions : List<String>
+    - lastLoss : double
+    + update(e : NetworkEvent)
+    + summary() : String
+  }
+  class NetworkEvent <<record>> {
+    type : EventType
+    oldState : String
+    newState : String
+    epoch : int
+    loss : double
+  }
+}
+
+package "layer  <<Template Method, Decorator>>" #EEFBEF {
+  interface Layer <<Component>> {
+    + forward(input : double[]) : double[]
+    + getNeurons() : List<Neuron>
+    + getType() : LayerType
+    + describe() : String
+  }
+  abstract class AbstractLayer {
+    + forward(input) : double[] {final}
+    # compute(input) {abstract}
+  }
+  class InputLayer
+  abstract class DenseLayer
+  class HiddenLayer
+  class OutputLayer
+  abstract class LayerDecorator <<Decorator>> {
+    # wrapped : Layer
+  }
+  class TimingLayerDecorator
+  class StatisticsLayerDecorator
+  class ClippingLayerDecorator
+  enum LayerType {
+    INPUT
+    HIDDEN
+    OUTPUT
+  }
+}
+
+package "core" #F5F5F5 {
+  class Neuron {
+    - id : String
+    - bias : double
+    - sum : double
+    - output : double
+    + computeSum() : double
+    + activate() : double
+    + setActivationFunction(f)
+  }
+  class Connection {
+    - weight : double  [0..1]
+    + link(src, dst, w) : Connection {static}
+  }
+}
+
+package "activation  <<Strategy, Adapter, Factory>>" #FBEFF7 {
+  interface ActivationFunction <<Strategy>> {
+    + apply(x : double) : double
+    + apply(s : double[]) : double[]
+    + derivative(x : double) : double
+    + isVectorial() : boolean
+  }
+  class Sigmoid
+  class Identity
+  class SoftMax
+  class ReLU
+  class Tanh
+  class LegacyActivationAdapter <<Adapter>>
+  interface LegacyActivationFunction <<Adaptee>> {
+    + evaluate(v : float) : float
+    + slope(v : float) : float
+  }
+  class LegacyTanhFunction
+  class LegacyStepFunction
+  class ActivationFunctionFactory <<Factory>> {
+    + create(name : String) : ActivationFunction {static}
+  }
+}
+
+package "training / init  <<Strategy>>" #EFFAFA {
+  interface TrainingStrategy {
+    + train(layers, forward, X, Y, epochs, listener) : TrainingReport
+  }
+  class BackPropagationTrainer
+  interface WeightInitializer {
+    + nextWeight() : double
+    + nextBias() : double
+  }
+  class RandomWeightInitializer
+  class ConstantWeightInitializer
+}
+
+package "builder / visitor" #F3F0FF {
+  class NeuralNetworkBuilder <<Builder>> {
+    + inputLayer(n) : NeuralNetworkBuilder
+    + hiddenLayer(n, f) : NeuralNetworkBuilder
+    + outputLayer(n, f) : NeuralNetworkBuilder
+    + build() : NeuralNetwork
+  }
+  interface NetworkVisitor <<Visitor>> {
+    + visitNetwork(nn)
+    + visitLayer(l)
+    + visitNeuron(n)
+    + visitConnection(c)
+  }
+  class SummaryVisitor
+}
+
+package "aspects / security  <<AOP, Singleton>>" #FFEFEF {
+  class LoggingAspect <<@Aspect>> {
+    + logMethod(pjp) : Object  @Around
+  }
+  class SecurityAspect <<@Aspect>> {
+    + checkAccess(jp, secured)  @Before
+  }
+  class SecurityContext <<Singleton>> {
+    + getInstance() : SecurityContext {static}
+    + authenticate(u, p) : User
+    + checkAccess(roles, op)
+  }
+  annotation Secured {
+    value : Role[]
+  }
+}
+
+NeuralNetwork "1" *-- "1..*" Layer : layers
+NeuralNetwork --> "1" NetworkState : state
+NeuralNetwork o-- "*" NetworkObserver : observers
+NeuralNetwork --> TrainingStrategy
+NeuralNetwork --> WeightInitializer
+NetworkState <|.. ConstructionState
+NetworkState <|.. TrainingState
+NetworkState <|.. TrainedState
+NetworkObserver <|.. Dashboard
+NetworkObserver ..> NetworkEvent
+
+Layer <|.. AbstractLayer
+AbstractLayer <|-- InputLayer
+AbstractLayer <|-- DenseLayer
+DenseLayer <|-- HiddenLayer
+DenseLayer <|-- OutputLayer
+Layer <|.. LayerDecorator
+LayerDecorator o--> "1" Layer : wrapped
+LayerDecorator <|-- TimingLayerDecorator
+LayerDecorator <|-- StatisticsLayerDecorator
+LayerDecorator <|-- ClippingLayerDecorator
+AbstractLayer *-- "1..*" Neuron
+AbstractLayer --> LayerType
+
+Neuron "1" o-- "*" Connection : incoming / outgoing
+Connection --> "1" Neuron : source
+Connection --> "1" Neuron : destination
+Neuron --> "1" ActivationFunction : activation
+
+ActivationFunction <|.. Sigmoid
+ActivationFunction <|.. Identity
+ActivationFunction <|.. SoftMax
+ActivationFunction <|.. ReLU
+ActivationFunction <|.. Tanh
+ActivationFunction <|.. LegacyActivationAdapter
+LegacyActivationAdapter --> "1" LegacyActivationFunction : adaptee
+LegacyActivationFunction <|.. LegacyTanhFunction
+LegacyActivationFunction <|.. LegacyStepFunction
+ActivationFunctionFactory ..> ActivationFunction : crée
+
+TrainingStrategy <|.. BackPropagationTrainer
+WeightInitializer <|.. RandomWeightInitializer
+WeightInitializer <|.. ConstantWeightInitializer
+
+NeuralNetworkBuilder ..> NeuralNetwork : construit
+NeuralNetworkBuilder ..> ActivationFunctionFactory
+NetworkVisitor <|.. SummaryVisitor
+NeuralNetwork ..> NetworkVisitor : accept
+
+SecurityAspect ..> SecurityContext
+SecurityAspect ..> Secured
+LoggingAspect ..> NeuralNetwork : <<tisse>>
+SecurityAspect ..> NeuralNetwork : <<tisse>>
+@enduml

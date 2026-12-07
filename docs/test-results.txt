@@ -1,0 +1,8 @@
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.302 s -- in ma.enset.neuralnetwork.activation.ActivationFunctionTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.051 s -- in ma.enset.neuralnetwork.core.NeuronTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.333 s -- in ma.enset.neuralnetwork.layer.LayerDecoratorTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.133 s -- in ma.enset.neuralnetwork.network.NetworkStateTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.063 s -- in ma.enset.neuralnetwork.security.SecurityAspectTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.540 s -- in ma.enset.neuralnetwork.training.TrainingTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.088 s -- in ma.enset.neuralnetwork.visitor.BuilderAndVisitorTest
+[INFO] Tests run: 36, Failures: 0, Errors: 0, Skipped: 0

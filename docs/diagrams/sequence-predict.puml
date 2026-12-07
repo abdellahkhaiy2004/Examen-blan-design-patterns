@@ -1,0 +1,30 @@
+@startuml sequence-predict
+title Appel de predict() : aspects, état et propagation
+skinparam shadowing false
+actor Client
+participant LoggingAspect
+participant SecurityAspect
+participant NeuralNetwork
+participant TrainedState
+participant "Layer\n(décorée)" as Layer
+participant Neuron
+participant ActivationFunction
+Client -> LoggingAspect : predict(x)
+activate LoggingAspect
+LoggingAspect -> SecurityAspect : proceed()
+SecurityAspect -> SecurityAspect : checkAccess(@Secured)
+SecurityAspect -> NeuralNetwork : predict(x)
+NeuralNetwork -> TrainedState : predict(nn, x)
+TrainedState -> NeuralNetwork : forward(x)
+loop pour chaque couche
+  NeuralNetwork -> Layer : forward(valeurs)
+  loop pour chaque neurone
+    Layer -> Neuron : computeSum()
+    Layer -> Neuron : activate()
+    Neuron -> ActivationFunction : apply(S)
+  end
+end
+NeuralNetwork --> LoggingAspect : y
+LoggingAspect --> Client : y (entrée, sortie et durée journalisées)
+deactivate LoggingAspect
+@enduml
