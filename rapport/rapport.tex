@@ -1,0 +1,603 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{pdflscape}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{enset}{RGB}{0,84,147}
+\definecolor{codebg}{RGB}{247,247,250}
+\definecolor{kw}{RGB}{0,51,179}
+\definecolor{cm}{RGB}{110,110,110}
+\definecolor{st}{RGB}{6,125,23}
+
+\titleformat{\chapter}[hang]{\Huge\bfseries\color{enset}}{\thechapter.}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Examen Design Patterns -- GLSID}
+\fancyhead[R]{\small Abdellah Khaiy}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\lstset{
+  language=Java,
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{kw}\bfseries,
+  commentstyle=\color{cm}\itshape,
+  stringstyle=\color{st},
+  frame=single,
+  rulecolor=\color{black!15},
+  breaklines=true,
+  showstringspaces=false,
+  columns=fullflexible,
+  keepspaces=true,
+  tabsize=4,
+  morekeywords={record,var},
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ù}{{\`u}}1
+           {î}{{\^i}}1 {ô}{{\^o}}1 {ç}{{\c c}}1 {É}{{\'E}}1 {µ}{{$\mu$}}1 {œ}{{\oe}}1
+}
+\lstdefinestyle{console}{language={},basicstyle=\ttfamily\scriptsize,keywordstyle={},backgroundcolor=\color{black!3}}
+
+\newcommand{\pattern}[1]{\textbf{\color{enset}#1}}
+
+\begin{document}
+\sloppy
+
+% ------------------------------------------------------------------ Page de garde
+\begin{titlepage}
+\centering
+{\large Université Hassan II de Casablanca\par}
+\vspace{2pt}
+{\large École Normale Supérieure de l'Enseignement Technique de Mohammedia\par}
+\vspace{2pt}
+{\normalsize Filière Génie du Logiciel et des Systèmes Informatiques Distribués (GLSID)\par}
+\vspace{3.2cm}
+{\color{enset}\rule{\linewidth}{1pt}\par}
+\vspace{0.4cm}
+{\Huge\bfseries\color{enset} Examen Design Patterns\par}
+\vspace{0.4cm}
+{\LARGE Modélisation et implémentation orientée objet\\[4pt] d'un réseau de neurones artificiels\par}
+\vspace{0.4cm}
+{\color{enset}\rule{\linewidth}{1pt}\par}
+\vspace{1.2cm}
+{\large Conception, code et tests\par}
+\vspace{0.3cm}
+{\normalsize Java 21 \textbullet{} AspectJ \textbullet{} JUnit 5 \textbullet{} Maven\par}
+\vfill
+\begin{tabular}{rl}
+\textbf{Réalisé par :} & Abdellah Khaiy \\[3pt]
+\textbf{Filière :} & GLSID \\[3pt]
+\textbf{Établissement :} & ENSET Mohammedia \\[3pt]
+\textbf{Dépôt :} & \small\url{https://github.com/abdellahkhaiy2004/Examen-blan-design-patterns}
+\end{tabular}
+\vspace{1.5cm}
+
+{\large Année universitaire 2026 -- 2027\par}
+\end{titlepage}
+
+\tableofcontents
+
+% ------------------------------------------------------------------ Introduction
+\chapter{Introduction}
+
+L'objectif est de modéliser puis d'implémenter en Java un réseau de neurones artificiels
+en appliquant les design patterns adaptés. Un réseau (\texttt{NeuralNetwork}) est composé de
+couches (\texttt{Layer}) : une couche d'entrée, des couches cachées et une couche de sortie.
+Chaque couche contient des neurones (\texttt{Neuron}) reliés par des connexions
+(\texttt{Connection}) définies par un poids $W \in [0,1]$, un neurone source et un neurone
+destination. Chaque neurone possède un biais $b$ et une fonction d'activation.
+
+Un neurone reçoit les sorties des neurones de la couche précédente, calcule
+\[ S = \sum_{i=1}^{n} X_i\,W_i + b \]
+puis transmet $S$ à sa fonction d'activation, par exemple la sigmoïde
+$f(x) = \dfrac{1}{1+e^{-x}}$. La méthode \texttt{predict(double[] input)} du réseau retourne le
+vecteur de sortie associé à un vecteur d'entrée.
+
+La conception doit respecter les contraintes suivantes :
+\begin{enumerate}[label=\alph*.]
+  \item une famille de fonctions d'activation encapsulées et interchangeables au niveau des neurones ;
+  \item l'adaptation d'une ancienne fonction d'activation dont l'interface est différente ;
+  \item trois états du réseau : Construction, Training et Trained ; \texttt{predict} n'est possible que si le réseau est entraîné ;
+  \item la notification des composants dépendants (tableau de bord) à chaque changement d'état ;
+  \item l'ajout dynamique de fonctionnalités aux couches ;
+  \item un aspect de journalisation de toutes les méthodes ;
+  \item un aspect de sécurité.
+\end{enumerate}
+
+Le travail demandé comprend le diagramme de classes (question 1), l'implémentation (question 2),
+le présent rapport (question 3) et des améliorations par d'autres design patterns (question 4).
+Le code source est publié sur GitHub :
+\url{https://github.com/abdellahkhaiy2004/Examen-blan-design-patterns}.
+
+% ------------------------------------------------------------------ Conception
+\chapter{Conception}
+
+\section{Correspondance entre contraintes et design patterns}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{c l X}
+\toprule
+\textbf{Contrainte} & \textbf{Pattern} & \textbf{Classes} \\
+\midrule
+a & Strategy & \texttt{ActivationFunction}, \texttt{Sigmoid}, \texttt{Identity}, \texttt{SoftMax}, \texttt{ReLU}, \texttt{Tanh} \\
+b & Adapter (objet) & \texttt{LegacyActivationAdapter}, \texttt{LegacyActivationFunction}, \texttt{LegacyTanhFunction}, \texttt{LegacyStepFunction} \\
+c & State & \texttt{NetworkState}, \texttt{ConstructionState}, \texttt{TrainingState}, \texttt{TrainedState} \\
+d & Observer & \texttt{NetworkObserver}, \texttt{NetworkEvent}, \texttt{Dashboard} \\
+e & Decorator & \texttt{Layer}, \texttt{LayerDecorator}, \texttt{TimingLayerDecorator}, \texttt{StatisticsLayerDecorator}, \texttt{ClippingLayerDecorator} \\
+f & Aspect (AOP) & \texttt{LoggingAspect} (AspectJ, \texttt{@Around}) \\
+g & Aspect (AOP) & \texttt{SecurityAspect} (\texttt{@Before}), annotation \texttt{@Secured}, \texttt{SecurityContext} \\
+\midrule
+Q4 & Builder & \texttt{NeuralNetworkBuilder} \\
+Q4 & Factory & \texttt{ActivationFunctionFactory} \\
+Q4 & Singleton & \texttt{SecurityContext} \\
+Q4 & Template Method & \texttt{AbstractLayer.forward()} / \texttt{compute()} \\
+Q4 & Strategy & \texttt{TrainingStrategy}, \texttt{WeightInitializer} \\
+Q4 & Visitor & \texttt{NetworkVisitor}, \texttt{SummaryVisitor} \\
+\bottomrule
+\end{tabularx}
+\caption{Design patterns appliqués}
+\end{table}
+
+\section{Diagramme de classes}
+
+Le diagramme de la figure~\ref{fig:classes} représente l'ensemble du modèle. Chaque paquetage
+indique les patterns qu'il met en œuvre. La composition \texttt{NeuralNetwork} $\rightarrow$
+\texttt{Layer} $\rightarrow$ \texttt{Neuron} $\rightarrow$ \texttt{Connection} reprend
+directement l'énoncé. Les sources PlantUML sont dans \texttt{docs/diagrams}.
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{../docs/diagrams/class-diagram.png}
+\caption{Diagramme de classes du réseau de neurones et des design patterns}
+\label{fig:classes}
+\end{figure}
+\end{landscape}
+
+\section{a. Strategy : fonctions d'activation interchangeables}
+
+Chaque fonction d'activation est encapsulée dans une classe qui implémente l'interface
+\texttt{ActivationFunction}. Le neurone ne connaît que cette interface : on peut changer sa
+fonction à l'exécution (\texttt{setActivationFunction}) sans modifier \texttt{Neuron}.
+
+\begin{lstlisting}
+public interface ActivationFunction {
+    double apply(double x);
+    default double derivative(double x) { ... }      // pour la rétropropagation
+    default double[] apply(double[] sums) { ... }    // application sur toute la couche
+    default boolean isVectorial() { return false; }  // vrai pour SoftMax
+    String name();
+}
+\end{lstlisting}
+
+SoftMax dépend de toutes les sommes de la couche ($p_i = e^{S_i} / \sum_j e^{S_j}$). Elle
+redéfinit donc \texttt{apply(double[])} et \texttt{isVectorial()} ; la couche
+(\texttt{DenseLayer}) applique alors la fonction sur le vecteur des sommes au lieu de l'appliquer
+neurone par neurone. Le neurone reste ainsi indépendant de la fonction utilisée.
+
+\section{b. Adapter : réutiliser une ancienne fonction d'activation}
+
+L'ancienne bibliothèque expose l'interface \texttt{LegacyActivationFunction}
+(\texttt{float evaluate(float)}, \texttt{float slope(float)}, \texttt{getLabel()}), incompatible
+avec \texttt{ActivationFunction}. L'adaptateur, par composition, traduit les appels :
+
+\begin{lstlisting}
+public class LegacyActivationAdapter implements ActivationFunction {
+    private final LegacyActivationFunction legacy;          // adaptee
+    public LegacyActivationAdapter(LegacyActivationFunction legacy) { this.legacy = legacy; }
+    public double apply(double x)      { return legacy.evaluate((float) x); }
+    public double derivative(double x) { return legacy.slope((float) x); }
+    public String name()               { return "Legacy[" + legacy.getLabel() + "]"; }
+}
+\end{lstlisting}
+
+Une fonction \og ancienne\fg{} devient ainsi une stratégie comme les autres :
+\texttt{neuron.setActivationFunction(new LegacyActivationAdapter(new LegacyTanhFunction()))}.
+
+\section{c. State : cycle de vie du réseau}
+
+L'énoncé mélange deux formulations (\og arrêt / exécution\fg{} et \og Construction / Training /
+Trained\fg{}). Nous avons retenu l'interprétation suivante, cohérente avec les trois états
+demandés :
+\begin{itemize}
+  \item le réseau est initialement en \textbf{CONSTRUCTION} : on ajoute des couches, \texttt{predict} est refusé ;
+  \item \texttt{fit()} valide l'architecture puis appelle \texttt{train()}, qui fait passer le réseau en
+        \textbf{TRAINING} ; pendant l'entraînement toute autre opération est refusée ;
+  \item à la fin de l'entraînement le réseau passe en \textbf{TRAINED} ; \texttt{predict} devient possible,
+        un nouvel entraînement aussi ; \texttt{reset()} ramène le réseau en construction ;
+  \item si l'entraînement échoue (données invalides), le réseau revient à son état précédent.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{../docs/diagrams/state-diagram.png}
+\caption{Diagramme d'états du réseau}
+\end{figure}
+
+\texttt{NeuralNetwork} (le contexte) délègue chaque opération à son état courant, sans aucun
+\texttt{if} sur l'état :
+
+\begin{lstlisting}
+public double[] predict(double[] input) { return state.predict(this, input); }
+
+// ConstructionState
+public double[] predict(NeuralNetwork nn, double[] input) {
+    throw new IllegalStateException("predict() impossible : le réseau n'est pas entraîné");
+}
+// TrainedState
+public double[] predict(NeuralNetwork nn, double[] input) { return nn.forward(input); }
+\end{lstlisting}
+
+\section{d. Observer : tableau de bord}
+
+\texttt{NeuralNetwork} est le sujet : à chaque changement d'état (\texttt{changeState}) et à
+chaque fin d'époque, il notifie ses observateurs avec un \texttt{NetworkEvent} (type, ancien et
+nouvel état, époque, erreur). Le \texttt{Dashboard} affiche les transitions et des statistiques
+(nombre de couches, neurones, connexions, dernière erreur, meilleure erreur).
+
+\begin{lstlisting}
+void changeState(NetworkState newState) {
+    NetworkState old = state;
+    state = newState;
+    notifyObservers(NetworkEvent.stateChanged(this, old.name(), newState.name()));
+}
+\end{lstlisting}
+
+\section{e. Decorator : fonctionnalités ajoutées dynamiquement aux couches}
+
+\texttt{Layer} joue le rôle de composant. \texttt{LayerDecorator} implémente \texttt{Layer} et
+enveloppe une autre couche ; les décorateurs s'empilent dans n'importe quel ordre et
+\texttt{NeuralNetwork.decorateLayer(i, decorateur)} les rattache à l'exécution :
+\begin{itemize}
+  \item \texttt{TimingLayerDecorator} : nombre de propagations et temps moyen ;
+  \item \texttt{StatisticsLayerDecorator} : minimum, maximum et moyenne des sorties ;
+  \item \texttt{ClippingLayerDecorator} : borne les sorties dans $[min, max]$ et réécrit les valeurs dans les neurones, afin que la couche suivante les reçoive via les connexions.
+\end{itemize}
+
+\begin{lstlisting}
+network.decorateLayer(1, StatisticsLayerDecorator::new);
+network.decorateLayer(1, TimingLayerDecorator::new);
+// HIDDEN 'hidden-1' (5 neurones, Sigmoid) + Statistics + Timing
+\end{lstlisting}
+
+\section{f. Aspect de journalisation}
+
+\texttt{LoggingAspect} est un aspect AspectJ tissé à la compilation (plugin
+\texttt{aspectj-maven-plugin}). Un conseil \texttt{@Around} intercepte l'exécution de toutes les
+méthodes de l'application et journalise l'entrée (arguments), la sortie (résultat, durée) et les
+exceptions, avec une indentation qui reflète la profondeur des appels :
+\begin{itemize}
+  \item niveau \texttt{INFO} pour l'API publique de \texttt{NeuralNetwork}, \texttt{FINE} pour toutes les autres méthodes ;
+  \item le journal complet est écrit dans \texttt{logs/neural-network.log} ;
+  \item les arguments et résultats des méthodes annotées \texttt{@SensitiveData} (mots de passe) sont masqués ;
+  \item les calculs internes d'un entraînement (des millions d'appels) sont exclus par \texttt{cflowbelow} ; la méthode \texttt{train()} elle-même reste tracée avec sa durée. Sans cette exclusion, l'entraînement était environ dix fois plus lent.
+\end{itemize}
+
+\begin{lstlisting}
+@Pointcut("execution(* ma.enset.neuralnetwork..*(..))"
+        + " && !within(ma.enset.neuralnetwork.aspects..*) && !within(*..*Test)"
+        + " && !execution(* ma.enset.neuralnetwork..get*()) ...")
+public void applicationMethods() {}
+
+@Around("applicationMethods() && !duringTraining()")
+public Object logMethod(ProceedingJoinPoint pjp) throws Throwable { ... }
+\end{lstlisting}
+
+\section{g. Aspect de sécurité}
+
+Les méthodes sensibles sont annotées \texttt{@Secured(\{Role...\})}. \texttt{SecurityAspect}
+vérifie, avant leur exécution (\texttt{@Before}), que l'utilisateur connecté dans le
+\texttt{SecurityContext} possède l'un des rôles requis ; sinon une
+\texttt{AccessDeniedException} est levée. Le code métier ne contient aucun contrôle d'accès.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{X l}
+\toprule
+\textbf{Méthode} & \textbf{Rôles autorisés} \\
+\midrule
+\texttt{addLayer}, \texttt{fit}, \texttt{train}, \texttt{reset}, \texttt{decorateLayer}, \texttt{setActivationFunction} & DATA\_SCIENTIST, ADMIN \\
+\texttt{predict} & USER, DATA\_SCIENTIST, ADMIN \\
+\bottomrule
+\end{tabularx}
+\caption{Règles d'accès}
+\end{table}
+
+\begin{lstlisting}
+@Aspect
+public class SecurityAspect {
+    @Before("execution(* ma.enset.neuralnetwork..*(..)) && @annotation(secured)")
+    public void checkAccess(JoinPoint jp, Secured secured) {
+        SecurityContext.getInstance().checkAccess(secured.value(), jp.getSignature().toShortString());
+    }
+}
+\end{lstlisting}
+
+Les mots de passe sont stockés sous forme de hash SHA-256. L'annotation
+\texttt{@DeclarePrecedence("LoggingAspect, SecurityAspect")} place la journalisation autour de la
+sécurité : les accès refusés apparaissent donc aussi dans le journal.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{../docs/diagrams/sequence-predict.png}
+\caption{Appel de \texttt{predict()} : aspects, état et propagation}
+\end{figure}
+
+% ------------------------------------------------------------------ Code
+\chapter{Code}
+
+\section{Organisation du projet}
+
+\begin{lstlisting}[style=console]
+src/main/java/ma/enset/neuralnetwork
+|-- Main.java                     démonstration (réseau 3-5-2 de la figure 11.1)
+|-- activation/                   Strategy + Factory
+|   `-- legacy/                   Adapter
+|-- core/                         Neuron, Connection
+|-- layer/                        Layer, AbstractLayer (Template Method), Input/Hidden/OutputLayer
+|   `-- decorator/                Decorator
+|-- network/                      NeuralNetwork + State
+|-- observer/                     Observer : NetworkObserver, NetworkEvent, Dashboard
+|-- training/                     Strategy : TrainingStrategy, BackPropagationTrainer
+|-- init/                         Strategy : WeightInitializer
+|-- builder/                      Builder
+|-- visitor/                      Visitor
+|-- security/                     @Secured, SecurityContext (Singleton), rôles
+`-- aspects/                      LoggingAspect, SecurityAspect
+\end{lstlisting}
+
+\section{Le neurone}
+
+\begin{lstlisting}
+public double computeSum() {               // S = somme(Xi * Wi) + b
+    double s = bias;
+    for (Connection c : incoming) {
+        s += c.getWeight() * c.getSource().getOutput();
+    }
+    this.sum = s;
+    return s;
+}
+
+public double activate() {                 // délégation à la stratégie
+    this.output = activationFunction.apply(sum);
+    return output;
+}
+\end{lstlisting}
+
+Le poids d'une connexion est contrôlé à la création (exception si $W \notin [0,1]$) et reste borné
+dans $[0,1]$ pendant l'apprentissage.
+
+\section{Propagation avant}
+
+\texttt{AbstractLayer.forward()} est une méthode \texttt{final} qui fixe l'algorithme (validation,
+calcul, lecture des sorties) ; chaque couche ne redéfinit que \texttt{compute()}. Le réseau
+enchaîne les couches, éventuellement décorées :
+
+\begin{lstlisting}
+double[] forward(double[] input) {
+    double[] values = input;
+    for (Layer layer : layers) {
+        values = layer.forward(values);
+    }
+    return values;
+}
+\end{lstlisting}
+
+\section{Apprentissage}
+
+\texttt{BackPropagationTrainer} implémente une descente de gradient stochastique avec
+rétropropagation de l'erreur. Les échantillons sont mélangés à chaque époque ; sans mélange,
+l'apprentissage tombait dans un cycle et l'erreur restait constante. Avec SoftMax en sortie, le
+gradient se simplifie en $(sortie - cible)$ :
+
+\begin{lstlisting}
+n.setDelta(f.isVectorial() ? error : error * f.derivative(n.getSum()));       // sortie
+n.setDelta(sum(w * delta_suivant) * n.getActivationFunction().derivative(n.getSum())); // cachée
+c.setWeight(c.getWeight() - learningRate * n.getDelta() * c.getSource().getOutput());
+n.setBias(n.getBias() - learningRate * n.getDelta());
+\end{lstlisting}
+
+\section{Construction d'un réseau}
+
+\begin{lstlisting}
+SecurityContext.getInstance().authenticate("scientist", "scientist123");
+NeuralNetwork network = NeuralNetworkBuilder.create("figure-11.1")
+        .inputLayer(3)
+        .hiddenLayer(5, "sigmoid")
+        .outputLayer(2, "softmax")
+        .weightInitializer(new RandomWeightInitializer(7))
+        .trainingStrategy(new BackPropagationTrainer(0.1))
+        .observer(new Dashboard())
+        .build();
+network.fit(inputs, targets, 1000);
+double[] y = network.predict(new double[]{0.9, 0.8, 0.95});
+\end{lstlisting}
+
+\section{Exécution}
+
+Prérequis : JDK 21. Le wrapper Maven télécharge Maven et les dépendances.
+\begin{lstlisting}[style=console]
+mvnw test          # 36 tests unitaires
+mvnw compile exec:java   # démonstration
+\end{lstlisting}
+
+% ------------------------------------------------------------------ Tests
+\chapter{Tests}
+
+\section{Tests unitaires}
+
+Les tests JUnit~5 sont tissés par AspectJ comme le code principal : ils vérifient donc aussi le
+comportement des aspects.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{l c X}
+\toprule
+\textbf{Classe de test} & \textbf{Tests} & \textbf{Ce qui est vérifié} \\
+\midrule
+\texttt{ActivationFunctionTest} & 7 & formules (sigmoïde, identité, ReLU, tanh), SoftMax (somme 1, stabilité), Adapter, Factory \\
+\texttt{NeuronTest} & 4 & $S = \sum X_i W_i + b$, changement de stratégie, connexions, poids dans $[0,1]$ \\
+\texttt{NetworkStateTest} & 8 & état initial, \texttt{predict} refusé avant entraînement, transitions, refus pendant l'entraînement, \texttt{reset}, retour à l'état précédent en cas d'erreur \\
+\texttt{LayerDecoratorTest} & 3 & empilement des décorateurs, statistiques et temps, effet du clipping sur la couche suivante \\
+\texttt{SecurityAspectTest} & 6 & utilisateur anonyme, USER, ADMIN, mauvais mot de passe, Singleton \\
+\texttt{TrainingTest} & 4 & apprentissage de OR et AND, notification du tableau de bord, stratégie d'apprentissage interchangeable \\
+\texttt{BuilderAndVisitorTest} & 4 & réseau 3-5-2 de la figure (25 connexions), architecture invalide, Visitor, SoftMax en sortie \\
+\bottomrule
+\end{tabularx}
+\caption{Tests unitaires}
+\end{table}
+
+\begin{lstlisting}[style=console]
+[INFO] Tests run: 7, Failures: 0, Errors: 0 -- in ...activation.ActivationFunctionTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0 -- in ...core.NeuronTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0 -- in ...layer.LayerDecoratorTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0 -- in ...network.NetworkStateTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0 -- in ...security.SecurityAspectTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0 -- in ...training.TrainingTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0 -- in ...visitor.BuilderAndVisitorTest
+[INFO] Tests run: 36, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+\end{lstlisting}
+
+\section{Démonstration}
+
+La classe \texttt{Main} construit le réseau 3-5-2 de la figure 11.1 et lui apprend à classer un
+vecteur de trois valeurs de $[0,1]$ selon que sa moyenne est élevée (HIGH) ou basse (LOW), sur
+40 exemples. Extrait de la sortie (la sortie complète est dans \texttt{docs/demo-output.txt}) :
+
+\begin{lstlisting}[style=console]
+=== 1. Sécurité : construction sans être authentifié ===
+Refusé : Accès refusé à NeuralNetwork.addLayer(..) : utilisateur non authentifié
+
+=== 2. Builder + Factory : réseau 3-5-2 de la figure 11.1 ===
+Réseau 'figure-11.1' [CONSTRUCTION]
+  - INPUT 'input' (3 neurones, Identity)
+  - HIDDEN 'hidden-1' (5 neurones, Sigmoid)
+  - OUTPUT 'output' (2 neurones, SoftMax)
+  Total : 3 couches, 10 neurones, 25 connexions, poids moyen 0,511
+
+=== 3. Decorator : Statistics et Timing rattachés dynamiquement à la couche cachée ===
+HIDDEN 'hidden-1' (5 neurones, Sigmoid) + Statistics + Timing
+
+=== 4. State : predict() en état CONSTRUCTION ===
+Refusé : predict() impossible : le réseau n'est pas entraîné (état CONSTRUCTION)
+
+=== 5. State + Observer : fit() fait passer CONSTRUCTION -> TRAINING -> TRAINED ===
+[Dashboard] état : CONSTRUCTION -> TRAINING | 3 couches, 10 neurones, 25 connexions
+[Dashboard] époque   250 | erreur MSE 0,16879
+[Dashboard] époque  1000 | erreur MSE 0,17023
+[Dashboard] état : TRAINING -> TRAINED | 3 couches, 10 neurones, 25 connexions
+Précision sur les données d'entraînement : 90,0 %
+
+=== 6. Prédictions (probabilités HIGH, LOW) ===
+[0.9, 0.8, 0.95] -> [0,819, 0,181] => HIGH
+[0.1, 0.05, 0.2] -> [0,259, 0,741] => LOW
+Couche cachée : 40044 propagations, 13,6 µs en moyenne, sorties min 0,233 / moy 0,492 / max 0,842
+
+=== 7. Strategy + Adapter : couche cachée avec l'ancienne fonction tanh adaptée ===
+HIDDEN 'hidden-1' (5 neurones, Legacy[OLD_TANH]) + Statistics + Timing
+Nouvel entraînement : 1000 époques, erreur finale 0,07039
+Précision sur les données d'entraînement : 92,5 %
+
+=== 8. Sécurité : un USER peut prédire mais pas entraîner ===
+predict autorisé : [0.1, 0.05, 0.2] -> [0,016, 0,984]
+Refusé : Accès refusé à NeuralNetwork.train(..) pour 'user' : rôle requis [DATA_SCIENTIST]
+\end{lstlisting}
+
+\section{Extrait du journal}
+
+\begin{lstlisting}[style=console]
+FINE     --> SecurityContext.authenticate(***)
+FINE     <-- SecurityContext.authenticate = *** [1471 µs]
+INFO     --> NeuralNetwork.fit(double[40][], double[40][], 1000)
+FINE       --> SecurityContext.checkAccess([DATA_SCIENTIST], NeuralNetwork.fit(..))
+INFO       --> NeuralNetwork.train(double[40][], double[40][], 1000)
+INFO       <-- NeuralNetwork.train = 1000 époques, erreur finale 0,17023, 1185 ms
+INFO     <-- NeuralNetwork.fit = 1000 époques, erreur finale 0,17023, 1185 ms
+INFO     --> NeuralNetwork.predict([0.619, 0.849, 0.79])
+INFO     <-- NeuralNetwork.predict = [0.757, 0.243] [14523 µs]
+WARNING  <!> NeuralNetwork.train a levé AccessDeniedException : Accès refusé ...
+\end{lstlisting}
+
+\section{Observation sur les poids bornés}
+
+L'énoncé impose $W \in [0,1]$. Avec des poids positifs, une couche cachée sigmoïde ne fournit que
+des contributions positives, ce qui limite ce que le réseau peut apprendre : 90\,\% de précision
+sur l'exemple de démonstration, et un apprentissage peu fiable des fonctions AND et OR. Une couche
+cachée tanh, centrée sur 0, corrige cette limite : 92,5\,\% sur la démonstration et 100\,\% des
+exemples AND et OR, pour toutes les graines testées. Ce changement s'est fait sans toucher au
+code des neurones, grâce aux patterns Strategy et Adapter.
+
+% ------------------------------------------------------------------ Améliorations
+\chapter{Améliorations (question 4)}
+
+\begin{description}[style=nextline,leftmargin=0.6cm]
+  \item[\pattern{Builder} -- \texttt{NeuralNetworkBuilder}]
+  La construction d'un réseau entièrement connecté demande de créer les couches et les neurones, de
+  fixer les biais puis de relier chaque paire de neurones. Le Builder offre une API fluide et
+  vérifie que le réseau commence par une couche d'entrée et se termine par une couche de sortie.
+
+  \item[\pattern{Factory} -- \texttt{ActivationFunctionFactory}]
+  Crée une fonction d'activation à partir de son nom (\texttt{"sigmoid"}, \texttt{"softmax"},
+  \texttt{"legacy-tanh"}...). Les fonctions étant sans état, une seule instance par type est
+  partagée. La méthode \texttt{register} permet d'ajouter une fonction sans modifier la fabrique
+  (principe ouvert/fermé).
+
+  \item[\pattern{Singleton} -- \texttt{SecurityContext}]
+  Un seul contexte de sécurité pour l'application, consulté par l'aspect de sécurité. La
+  session courante est stockée dans un \texttt{ThreadLocal}.
+
+  \item[\pattern{Template Method} -- \texttt{AbstractLayer}]
+  \texttt{forward()} est \texttt{final} et fixe les étapes ; \texttt{InputLayer} et
+  \texttt{DenseLayer} ne redéfinissent que \texttt{compute()}.
+
+  \item[\pattern{Strategy} -- \texttt{TrainingStrategy} et \texttt{WeightInitializer}]
+  L'algorithme d'apprentissage (rétropropagation) et l'initialisation des poids (aléatoire ou
+  constante) sont interchangeables. Un test remplace l'algorithme par une stratégie factice.
+
+  \item[\pattern{Visitor} -- \texttt{NetworkVisitor}, \texttt{SummaryVisitor}]
+  Ajoute des opérations sur la structure (comptage des couches, neurones, connexions et paramètres,
+  poids moyen) sans modifier \texttt{NeuralNetwork}, \texttt{Layer}, \texttt{Neuron} et
+  \texttt{Connection}. Le tableau de bord l'utilise pour ses statistiques.
+\end{description}
+
+D'autres évolutions possibles : un pattern \pattern{Memento} pour sauvegarder et restaurer les
+poids du meilleur modèle, un \pattern{Command} pour annuler des modifications d'architecture, ou
+un \pattern{Composite} pour traiter un sous-réseau comme une couche.
+
+% ------------------------------------------------------------------ Conclusion
+\chapter{Conclusion}
+
+Le modèle répond aux sept contraintes de l'énoncé : Strategy pour les fonctions d'activation,
+Adapter pour l'ancienne fonction, State pour le cycle Construction--Training--Trained, Observer
+pour le tableau de bord, Decorator pour les fonctionnalités des couches, et deux aspects AspectJ
+pour la journalisation et la sécurité. Builder, Factory, Singleton, Template Method, Visitor et
+deux stratégies supplémentaires complètent la conception. Les 36 tests unitaires et la
+démonstration sur le réseau 3-5-2 de la figure 11.1 valident l'implémentation.
+
+Les aspects montrent l'intérêt de la programmation orientée aspect : la journalisation et la
+sécurité, préoccupations transversales, sont ajoutées sans une seule ligne dans le code métier.
+Le travail a aussi mis en évidence l'effet de la contrainte $W \in [0,1]$ sur l'apprentissage,
+contournée simplement en changeant de stratégie d'activation.
+
+\end{document}
